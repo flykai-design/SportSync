@@ -5,6 +5,11 @@ list. Click the ones you care about and they land in your calendar automatically
 via iCloud sync or as an iCal subscription in Google Calendar, Apple Calendar,
 Outlook or Thunderbird – and they correct themselves when a match is postponed.
 
+![SportSync week view](docs/screenshot.png)
+
+*Week view with league badges, club crests and subscribed events highlighted in blue.
+Dates and times follow the viewer's locale – this shot was taken in a German browser.*
+
 Runs entirely on your own machine, **with no dependencies** – just Node.js ≥ 18.
 No build step, no `npm install`, no API keys.
 
