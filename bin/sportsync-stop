@@ -1,0 +1,21 @@
+#!/bin/bash
+# SportSync - stops the running server.
+
+AGENT="local.sportsync"
+PORT="${PORT:-3017}"
+
+PIDS=$(lsof -ti :"$PORT" 2>/dev/null)
+if [ -z "$PIDS" ]; then
+  echo "SportSync is not running."
+  exit 0
+fi
+
+kill $PIDS && echo "SportSync stopped."
+
+# If it is managed by the autostart agent, it only returns at the next login
+if launchctl print "gui/$UID/$AGENT" >/dev/null 2>&1; then
+  echo
+  echo "Note: SportSync is managed by an autostart agent."
+  echo "Start it again right away:  launchctl kickstart gui/$UID/$AGENT"
+  echo "Otherwise it starts automatically at your next login."
+fi

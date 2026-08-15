@@ -1,0 +1,1046 @@
+/* SportSync – look inspired by "Blauw-Zwart" club sites:
+   royal blue on black, condensed uppercase type with an italic cut,
+   slanted edges and a stripe motif. */
+
+:root {
+  --blue: #0046be;
+  --blue-bright: #2e6bff;
+  --blue-deep: #002a73;
+  --bg: #06080f;
+  --surface: #0d1322;
+  --surface2: #141c31;
+  --border: #22304f;
+  --text: #f2f5fb;
+  --muted: #8fa0bd; 
+  --gold: #d4af5a;
+  --danger: #e05252;
+  --fussball: #2e6bff;
+  --handball: #fcf813;
+  --tennis: #8ee84d;
+  --nfl: #1be0f6;
+  --basketball: #b917ff;
+  --mma: #ff3030;
+  --f1: #ff99fd;
+  --font-cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-body: 'Barlow', -apple-system, 'Segoe UI', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background-color: var(--bg);
+  /* Subtle diagonal bands like in a club footer */
+  background-image: linear-gradient(
+    115deg,
+    transparent 0 18%,
+    rgba(255, 255, 255, 0.018) 18% 38%,
+    transparent 38% 56%,
+    rgba(255, 255, 255, 0.018) 56% 78%,
+    transparent 78%
+  );
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  padding-bottom: 40px;
+}
+
+/* All content runs in one centred box on a shared line */
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 24px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- Decor: halftone slashes left/right of the box ---------- */
+.deco {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 240px;
+  pointer-events: none;
+  z-index: 0;
+}
+.deco-left { left: 0; }
+.deco-right { right: 0; }
+
+.deco i {
+  position: absolute;
+  width: 145px;
+  height: 330px;
+  transform: skewX(-20deg);
+  background-image: radial-gradient(circle, rgba(46, 107, 255, 0.75) 1.8px, transparent 1.9px);
+  background-size: 12px 12px;
+  -webkit-mask-image: linear-gradient(200deg, #000 10%, transparent 90%);
+  mask-image: linear-gradient(200deg, #000 10%, transparent 90%);
+}
+.deco-left i:nth-child(1) { top: 10%; left: 10px; }
+.deco-left i:nth-child(2) { top: 42%; left: 70px; opacity: 0.55; }
+.deco-left i:nth-child(3) { top: 74%; left: 20px; opacity: 0.3; }
+.deco-right i:nth-child(1) { top: 16%; right: 60px; opacity: 0.7; }
+.deco-right i:nth-child(2) { top: 48%; right: 10px; opacity: 0.45; }
+.deco-right i:nth-child(3) { top: 80%; right: 55px; opacity: 0.25; }
+
+/* Only show the decor when there is genuinely room beside the box */
+@media (max-width: 1560px) {
+  .deco { display: none; }
+}
+
+/* ---------- Header ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 20px 0 20px;
+  background: linear-gradient(180deg, #000 0%, var(--surface) 140%);
+  border-bottom: 2px solid var(--blue);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand h1 {
+  font-family: var(--font-cond);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.brand h1 span { color: var(--blue-bright); }
+.brand-sub {
+  font-family: var(--font-cond);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2.5px;
+  color: var(--blue-bright);
+  font-size: 13px;
+}
+
+.week-nav { display: flex; align-items: center; gap: 6px; }
+
+.nav-btn {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 16px;
+  text-transform: uppercase;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 14px;
+  cursor: pointer;
+  transform: skew(-8deg);
+}
+.nav-btn > * { transform: skew(8deg); }
+.nav-btn:hover { border-color: var(--blue-bright); color: var(--blue-bright); }
+.today-btn { background: var(--blue); border-color: var(--blue); color: #fff; }
+.today-btn:hover { background: var(--blue-bright); color: #fff; }
+
+.week-label {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 19px;
+  min-width: 150px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+}
+
+/* ---------- Filters ---------- */
+.filters { padding: 16px 0 4px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+
+/* Sports stay on one line and scroll sideways when needed.
+   The skewed chips need some room, otherwise the scroll area clips them. */
+.sport-bar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 2px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+.sport-bar > .chip {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+.sport-bar::-webkit-scrollbar { height: 6px; }
+.sport-bar::-webkit-scrollbar-track { background: transparent; }
+.sport-bar::-webkit-scrollbar-thumb { background: var(--border); }
+.sport-bar::-webkit-scrollbar-thumb:hover { background: var(--blue); }
+.league-row:empty { display: none; }
+
+.chip {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  padding: 6px 16px;
+  cursor: pointer;
+  user-select: none;
+  transform: skew(-8deg);
+  transition: all 0.12s;
+}
+.chip:hover { border-color: var(--blue-bright); color: var(--text); }
+.chip.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+.chip .count { opacity: 0.75; font-size: 12px; margin-left: 5px; }
+
+/* Straighten emoji inside skewed elements again */
+.chip .icon {
+  display: inline-block;
+  transform: skew(8deg);
+  font-style: normal;
+}
+.chip.small { font-size: 13px; padding: 4px 12px; letter-spacing: 0.5px; }
+.chip.small.active { background: var(--surface2); color: var(--text); border-color: var(--blue-bright); }
+.chip.all-chip { border-style: dashed; background: none; color: var(--muted); }
+.chip.all-chip:hover { color: var(--text); border-color: var(--blue-bright); }
+.chip.all-chip.active { background: none; color: var(--muted); border-color: var(--border); }
+
+/* Sports are tabs: the active one stands out clearly */
+.chip.sport-tab { font-size: 16px; padding: 7px 18px; }
+.chip.sport-tab.active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+  box-shadow: inset 0 -3px 0 #fff;
+}
+
+/* ---------- Banner / Loading ---------- */
+.banner {
+  margin: 10px 0;
+  padding: 10px 14px;
+  background: #2a1f10;
+  border-left: 4px solid var(--gold);
+  color: #f0c896;
+  font-size: 13px;
+}
+.hidden { display: none !important; }
+
+.loading {
+  padding: 70px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--font-cond);
+  font-size: 22px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+.dots::after { content: ''; animation: dots 1.2s steps(4) infinite; }
+@keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+
+.empty {
+  padding: 60px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--font-cond);
+  font-size: 20px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+
+/* ---------- Days & events ---------- */
+main { padding: 10px 0; }
+
+.day-section { margin-bottom: 30px; }
+
+.day-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0 8px;
+  margin-bottom: 10px;
+  border-bottom: 3px solid var(--blue);
+  position: sticky;
+  top: 76px;
+  /* identical to the body background (fixed) so the bands run through seamlessly */
+  background-color: var(--bg);
+  background-image: linear-gradient(
+    115deg,
+    transparent 0 18%,
+    rgba(255, 255, 255, 0.018) 18% 38%,
+    transparent 38% 56%,
+    rgba(255, 255, 255, 0.018) 56% 78%,
+    transparent 78%
+  );
+  background-attachment: fixed;
+  z-index: 10;
+}
+.day-header h2 {
+  font-family: var(--font-cond);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.day-header .day-count {
+  font-family: var(--font-cond);
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.day-header.today h2 { color: var(--blue-bright); }
+.day-header .today-tag {
+  font-family: var(--font-cond);
+  font-style: italic;
+  font-weight: 800;
+  background: var(--blue);
+  color: #fff;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  padding: 3px 12px;
+  transform: skew(-10deg);
+}
+
+.event-row {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  margin-bottom: 6px;
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-left: 4px solid var(--border);
+  /* Right edge in the same direction and angle as the skew(-8deg) buttons
+     (row height 51px x tan 8deg = 7.2px offset) */
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7.2px) 100%, 0 100%);
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.12s;
+}
+.event-row:hover {
+  background: var(--surface2);
+  border-left-color: var(--blue-bright);
+  transform: translateX(3px);
+}
+.event-row:focus-visible { outline: 2px solid var(--blue-bright); outline-offset: -2px; }
+
+/* Active = in the calendar */
+.event-row.selected {
+  background: linear-gradient(90deg, #1d4ed8 0%, #1e40af 55%, var(--blue-deep) 100%);
+  border-left-color: #7cb0ff;
+}
+.event-row.selected:hover { filter: brightness(1.12); }
+.event-row.past { opacity: 0.4; }
+
+/* Holographic shine that sweeps through once on activation */
+.event-row .shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.12) 38%,
+    rgba(120, 220, 255, 0.55) 45%,
+    rgba(190, 140, 255, 0.5) 50%,
+    rgba(255, 190, 120, 0.45) 55%,
+    rgba(255, 255, 255, 0.14) 62%,
+    transparent 75%
+  );
+  background-size: 250% 100%;
+  mix-blend-mode: screen;
+}
+.event-row.shining .shine {
+  animation: hologramm 0.85s cubic-bezier(0.3, 0, 0.2, 1);
+}
+@keyframes hologramm {
+  0% { opacity: 0; background-position: 160% 0; }
+  12% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; background-position: -60% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .event-row.shining .shine { animation: none; }
+}
+
+.event-time {
+  font-family: var(--font-cond);
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  width: 56px;
+  flex-shrink: 0;
+}
+.event-time.tbd { color: var(--muted); }
+
+/* A fixed column width keeps the pairings aligned … */
+.league-col {
+  flex: 0 0 232px;
+  width: 232px;
+  display: flex;
+  min-width: 0;
+}
+
+/* … the badge itself is only as wide as its content */
+.league-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 3px 10px;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #cdd8ec;
+  border-left: 3px solid var(--muted);
+  transform: skew(-8deg);
+}
+.league-tag > span {
+  transform: skew(8deg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.league-tag.s-fussball { border-left-color: var(--fussball); }
+.league-tag.s-nfl { border-left-color: var(--nfl); }
+.league-tag.s-handball { border-left-color: var(--handball); }
+.league-tag.s-mma { border-left-color: var(--mma); }
+.league-tag.s-basketball { border-left-color: var(--basketball); }
+.league-tag.s-tennis { border-left-color: var(--tennis); }
+.league-tag.s-f1 { border-left-color: var(--f1); }
+
+.event-title {
+  display: flex;
+  align-items: center;
+  /* Centre entries without a pairing too, so all rows feel the same */
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-weight: 500;
+  font-size: 15.5px;
+}
+
+/* Pairing mirrored around the VS: names outside, crests inside.
+   The grid keeps the VS on the same line across all rows. */
+.event-title.duell {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.event-title .team {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.event-title .team.home { justify-content: flex-end; }
+.event-title .team.away { justify-content: flex-start; }
+.event-title .team-name-inline { overflow: hidden; text-overflow: ellipsis; }
+.event-title .solo-title { overflow: hidden; text-overflow: ellipsis; }
+
+.event-title .vs {
+  font-family: var(--font-cond);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.event-row.selected .event-title .vs { color: #fff; }
+
+/* Note on the right (tournament round, event name) */
+.event-note {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+  text-align: right;
+  width: 200px;
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.event-row.selected .event-note { color: rgba(255, 255, 255, 0.75); }
+
+/* Crests */
+.crest {
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.crest.team-crest { width: 22px; height: 22px; }
+.crest.league-crest {
+  width: 17px;
+  height: 17px;
+  transform: skew(8deg);
+}
+.crest.no-logo {
+  display: inline-block;
+  border-radius: 50%;
+  background: var(--surface2);
+  border: 1px dashed var(--border);
+  padding: 0;
+}
+
+/* ---------- Calendar tab in Settings ---------- */
+.cal-status {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.cal-status > div {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 12px 14px;
+}
+.cal-status .cal-label {
+  display: block;
+  font-family: var(--font-cond);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.cal-status strong {
+  font-family: var(--font-cond);
+  font-weight: 800;
+  font-size: 22px;
+}
+#tabCalendar code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  background: var(--bg);
+  padding: 1px 5px;
+}
+
+/* ---------- Favorites filter ---------- */
+.chip.fav-chip-filter {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.chip.fav-chip-filter:hover { color: #ffe6a8; border-color: #ffe6a8; }
+.chip.fav-chip-filter.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #1a1204;
+}
+
+/* ---------- Settings dialog ---------- */
+.settings-btn { margin-left: 4px; }
+/* Straighten the gear and enlarge it purely visually – scale() does not change
+   the button size, so the header stays as it is */
+.nav-btn.settings-btn > .icon {
+  display: inline-block;
+  transform: skew(8deg) scale(1.55);
+  transform-origin: center;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 40;
+}
+
+/* The subscription help is opened from within Settings and has to sit above it.
+   It comes first in the markup, so without this rule it would end up behind the
+   Settings dialog at an equal z-index. */
+#feedOverlay { z-index: 50; }
+
+.modal {
+  width: min(640px, 100%);
+  max-height: min(760px, 88vh);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--blue);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-head h2 {
+  font-family: var(--font-cond);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 24px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.modal-close {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 4px 11px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.modal-close:hover { border-color: var(--blue-bright); color: var(--text); }
+
+.modal-tabs { display: flex; gap: 8px; padding: 12px 20px 0; }
+.modal-tabs .tab {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  padding: 6px 4px;
+  cursor: pointer;
+}
+.modal-tabs .tab:hover { color: var(--text); }
+.modal-tabs .tab.active { color: var(--text); border-bottom-color: var(--blue); }
+
+.modal-body { padding: 16px 20px 20px; overflow-y: auto; }
+
+.hint { color: var(--muted); font-size: 13px; line-height: 1.5; margin-bottom: 14px; }
+.hint strong { color: var(--text); }
+.muted-note { color: var(--muted); font-size: 13px; padding: 10px 2px; }
+
+.search-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  padding: 10px 13px;
+  margin-bottom: 6px;
+}
+.search-input:focus { outline: none; border-color: var(--blue-bright); }
+
+.fav-box { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+.fav-chip {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: var(--surface2);
+  border: 1px solid var(--gold);
+  color: var(--text);
+  padding: 5px 12px;
+  cursor: pointer;
+  transform: skew(-8deg);
+}
+.fav-chip .icon { color: var(--gold); }
+.fav-chip .rm { color: var(--muted); margin-left: 5px; }
+.fav-chip:hover { border-color: var(--danger); }
+.fav-chip:hover .rm { color: var(--danger); }
+
+.team-results { display: flex; flex-direction: column; }
+.team-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  padding: 9px 6px;
+  cursor: pointer;
+}
+.team-row:hover { background: var(--surface2); }
+.team-row .star { color: var(--muted); font-size: 16px; }
+.team-row.is-fav .star { color: var(--gold); }
+.team-row .team-name { flex: 1; }
+.team-row .team-leagues {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+  max-width: 48%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Channels tab ---------- */
+.tv-land {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+.tv-land .cal-label { margin: 0; }
+.tv-select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+.tv-select:focus { outline: none; border-color: var(--blue-bright); }
+.tv-stand {
+  margin-left: auto;
+  font-family: var(--font-cond);
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+}
+.tv-sender { display: flex; flex-direction: column; }
+.tv-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.tv-row {
+  border-top: 1px solid var(--border);
+  padding: 8px 4px;
+  gap: 11px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 14.5px;
+}
+.tv-row:hover { background: var(--surface2); }
+.tv-row input { width: 16px; height: 16px; accent-color: var(--blue-bright); cursor: pointer; }
+
+.league-actions { display: flex; gap: 8px; margin-bottom: 12px; }
+.mini-btn {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  background: none;
+  border: 1px dashed var(--border);
+  color: var(--muted);
+  padding: 5px 12px;
+  cursor: pointer;
+}
+.mini-btn:hover { color: var(--text); border-color: var(--blue-bright); }
+
+/* ---------- Calendar subscription ---------- */
+.feed-url {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--blue);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.feed-url code {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  color: var(--blue-bright);
+  white-space: nowrap;
+  overflow-x: auto;
+}
+.copy-btn {
+  flex-shrink: 0;
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  background: var(--blue);
+  border: 1px solid var(--blue);
+  color: #fff;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+.copy-btn:hover { background: var(--blue-bright); border-color: var(--blue-bright); }
+
+/* Tab per calendar app (Apple, Google, Outlook …) */
+.feed-apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.feed-app {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 6px 14px;
+  cursor: pointer;
+  transform: skew(-8deg);
+}
+.feed-app:hover { color: var(--text); border-color: var(--blue-bright); }
+.feed-app.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+/* Needs a public address – visible but muted */
+.feed-app.needs-share:not(.active) { border-style: dashed; opacity: 0.75; }
+
+/* Direct link "Open in Google Calendar" */
+.feed-open {
+  display: inline-block;
+  margin-bottom: 16px;
+  text-decoration: none;
+}
+
+.step-head {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 17px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 8px;
+}
+/* Sub-heading inside the "Outlook & others" tab */
+.step-sub {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--blue-bright);
+  margin: 18px 0 6px;
+}
+.step-sub:first-child { margin-top: 0; }
+.steps { margin: 0 0 18px 20px; color: var(--text); font-size: 14.5px; line-height: 1.75; }
+.steps strong { color: var(--blue-bright); }
+
+.warn-box {
+  background: #2a1f10;
+  border-left: 4px solid var(--gold);
+  color: #f0c896;
+  font-size: 13.5px;
+  line-height: 1.6;
+  padding: 12px 14px;
+}
+.warn-box code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+}
+
+.league-list { display: flex; flex-direction: column; gap: 6px; }
+
+/* Section above the groups: assigns the countries to football */
+.league-section {
+  font-family: var(--font-cond);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--blue-bright);
+  padding: 14px 2px 4px;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 4px;
+}
+.league-section:first-child { padding-top: 2px; }
+
+/* Country groups indented slightly so the grouping is visible */
+.league-list .acc { margin-left: 12px; }
+
+/* Category heading within a group (tennis: 1000s, 500s …) */
+.league-subsection {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  color: var(--muted);
+  background: var(--bg);
+  padding: 9px 12px 5px 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* Country groups as an accordion */
+.acc { border: 1px solid var(--border); background: var(--bg); }
+.acc[open] { border-color: var(--blue); }
+.acc summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.acc summary::-webkit-details-marker { display: none; }
+.acc summary:hover { background: var(--surface2); }
+.acc .flag { font-size: 19px; line-height: 1; }
+.acc .acc-title {
+  flex: 1;
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 17px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+/* Bulk switch per group – deliberately restrained, the counter stays the focus */
+.acc .acc-toggle {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+  background: none;
+  border: 1px dashed var(--border);
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.acc .acc-toggle:hover { color: var(--text); border-color: var(--blue-bright); }
+.acc .acc-count {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--blue-bright);
+  background: var(--surface2);
+  padding: 2px 9px;
+}
+.acc .acc-count.off { color: var(--muted); }
+.acc .acc-arrow {
+  color: var(--muted);
+  font-size: 18px;
+  transition: transform 0.15s;
+}
+.acc[open] .acc-arrow { transform: rotate(90deg); }
+
+.league-list .league-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 12px 8px 16px;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 14.5px;
+}
+.league-list .league-row:hover { background: var(--surface2); }
+.league-list .league-row input { width: 16px; height: 16px; accent-color: var(--blue-bright); cursor: pointer; }
+.league-list .lg-name { flex: 1; }
+
+.lg-logo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.lg-logo.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface2);
+  border: 1px dashed var(--border);
+  color: var(--muted);
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* ---------- Narrow viewports ----------
+   As a single line the row needs about 610px (time + badge column + note have
+   fixed widths). Below that it wraps: time, league badge and note share the
+   first line, the pairing gets the full width underneath. Everything stays
+   readable without scrolling the list sideways. */
+@media (max-width: 640px) {
+  .container { padding: 0 14px; }
+
+  .brand h1 { font-size: 24px; }
+  .brand-sub { font-size: 11px; letter-spacing: 1.8px; }
+  .week-label { min-width: 0; flex: 1; font-size: 16px; }
+  .week-nav { width: 100%; }
+  .nav-btn { padding: 7px 12px; }
+  .chip.sport-tab { font-size: 15px; padding: 6px 14px; }
+
+  /* Must match the topbar height exactly, otherwise the day heading slides
+     underneath it while scrolling */
+  .day-header { top: 112px; flex-wrap: wrap; gap: 8px; }
+  .day-header h2 { font-size: 21px; }
+  .day-header .day-count { font-size: 12px; }
+
+  .event-row {
+    flex-wrap: wrap;
+    gap: 7px 10px;
+    padding: 9px 12px;
+    /* The slant follows the row height – at two lines (~74px instead of
+       51px) it needs more offset for the same angle */
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  }
+  .event-time { width: 46px; font-size: 20px; }
+
+  /* Badge and note now grow with their content instead of a fixed column */
+  .league-col { flex: 0 1 auto; width: auto; }
+  .league-tag { max-width: 100%; }
+  .event-note { width: auto; flex: 1 1 auto; font-size: 12px; }
+
+  /* order + full width reliably push the pairing onto the second line */
+  .event-title { order: 1; flex: 1 0 100%; font-size: 15px; }
+  .event-title.duell { gap: 9px; }
+  .crest.team-crest { width: 20px; height: 20px; }
+
+  /* On phones a two-line club name beats "Pittsburgh Steel…" */
+  .event-title { white-space: normal; line-height: 1.25; }
+  .event-title .team-name-inline,
+  .event-title .solo-title { overflow: visible; text-overflow: clip; }
+
+  /* Dialogs may use the full margin */
+  .overlay { padding: 10px; }
+  .modal { max-height: 94vh; }
+  .modal-body { padding: 14px 14px 18px; }
+  .modal-head { padding: 14px 14px 10px; }
+  .modal-tabs { padding: 10px 14px 0; }
+  .team-row .team-leagues { display: none; }
+  .feed-url { flex-wrap: wrap; }
+  .feed-url code { flex: 1 0 100%; }
+}
+
+/* Very narrow: the pairing may additionally wrap to two lines instead of
+   truncating club names */
+@media (max-width: 380px) {
+  .event-title.duell { gap: 6px; }
+  .event-title { font-size: 14px; }
+  .event-time { width: 42px; font-size: 18px; }
+}

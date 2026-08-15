@@ -1,0 +1,51 @@
+#!/bin/bash
+# SportSync - starts the server (if needed) and opens the page in the browser.
+
+# Derive the project folder from our own path - works even when the script is
+# called through a symlink (e.g. from /usr/local/bin)
+SELF="${BASH_SOURCE[0]}"
+while [ -L "$SELF" ]; do
+  LINK_DIR="$(cd -P "$(dirname "$SELF")" && pwd)"
+  SELF="$(readlink "$SELF")"
+  case "$SELF" in /*) ;; *) SELF="$LINK_DIR/$SELF" ;; esac
+done
+PROJECT_DIR="$(cd -P "$(dirname "$SELF")/.." && pwd)"
+
+export PORT="${PORT:-3017}"
+URL="http://localhost:$PORT"
+LOG="$PROJECT_DIR/sportsync.log"
+
+fail() {
+  # On stderr in a terminal, as a dialog when launched from Finder
+  echo "SportSync: $1" >&2
+  [ -t 1 ] || osascript -e "display alert \"SportSync\" message \"$1\"" >/dev/null 2>&1
+  exit 1
+}
+
+# Find node - Finder starts apps with a minimal PATH
+NODE=""
+for candidate in /usr/local/bin/node /opt/homebrew/bin/node /usr/bin/node "$(command -v node 2>/dev/null)"; do
+  if [ -x "$candidate" ]; then NODE="$candidate"; break; fi
+done
+[ -n "$NODE" ] || fail "Node.js was not found."
+
+# Is the server already running? Then just open it.
+if ! curl -fs -o /dev/null --max-time 2 "$URL"; then
+  cd "$PROJECT_DIR" || fail "Project folder not found: $PROJECT_DIR"
+  echo "--- Start $(date '+%Y-%m-%d %H:%M:%S') ---" >>"$LOG"
+  nohup "$NODE" server.js >>"$LOG" 2>&1 &
+  disown 2>/dev/null
+
+  # wait for the server (max. 10s)
+  ready=0
+  for _ in $(seq 1 40); do
+    if curl -fs -o /dev/null --max-time 1 "$URL"; then ready=1; break; fi
+    sleep 0.25
+  done
+  [ "$ready" = 1 ] || fail "Server does not start - see $LOG"
+  echo "SportSync is running at $URL"
+else
+  echo "SportSync was already running at $URL"
+fi
+
+open "$URL"

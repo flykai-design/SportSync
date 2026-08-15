@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SportSync – Weekly Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>" />
+</head>
+<body>
+  <!-- Decorative halftone slashes left and right of the content box -->
+  <div class="deco deco-left" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="deco deco-right" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <h1>Sport<span>Sync</span></h1>
+        <span class="brand-sub">Weekly Planner</span>
+      </div>
+      <div class="week-nav">
+        <button id="prevWeek" class="nav-btn" title="Previous week">‹</button>
+        <button id="todayBtn" class="nav-btn today-btn">Today</button>
+        <span id="weekLabel" class="week-label"></span>
+        <button id="nextWeek" class="nav-btn" title="Next week">›</button>
+        <button id="settingsBtn" class="nav-btn settings-btn" title="Settings">
+          <span class="icon">⚙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="filters">
+      <div id="sportChips" class="chip-row sport-bar"></div>
+      <div id="leagueChips" class="chip-row league-row"></div>
+    </div>
+
+    <div id="banner" class="banner hidden"></div>
+    <main id="content">
+      <div id="loading" class="loading">Loading events<span class="dots"></span></div>
+    </main>
+  </div>
+
+  <!-- Instructions for the calendar subscription -->
+  <div id="feedOverlay" class="overlay hidden">
+    <div class="modal" role="dialog" aria-label="Set up calendar subscription">
+      <div class="modal-head">
+        <h2>Calendar subscription</h2>
+        <button id="feedClose" class="modal-close" title="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint">
+          Subscribe to this address once and <strong>every ticked event</strong> lands
+          in your calendar automatically – postponements and changed kick-off times
+          update on their own. Ticking and unticking takes effect right away.
+        </p>
+
+        <div class="feed-url">
+          <code id="feedUrlText"></code>
+          <button id="feedCopy" class="copy-btn" title="Copy address to clipboard">Copy</button>
+        </div>
+
+        <div id="feedApps" class="feed-apps"></div>
+        <div id="feedSteps"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings: leagues on/off and favorite clubs -->
+  <div id="settingsOverlay" class="overlay hidden">
+    <div class="modal" role="dialog" aria-label="Settings">
+      <div class="modal-head">
+        <h2>Settings</h2>
+        <button id="settingsClose" class="modal-close" title="Close">✕</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="tab active" data-tab="teams">Clubs</button>
+        <button class="tab" data-tab="leagues">Leagues</button>
+        <button class="tab" data-tab="tv">Channels</button>
+        <button class="tab" data-tab="calendar">Calendar</button>
+      </div>
+
+      <div class="modal-body">
+        <section id="tabTeams" class="tab-panel">
+          <p class="hint">
+            Favorite clubs are <strong>always</strong> shown – even when their league is
+            switched off. That way you see just Ajax instead of the whole Eredivisie.
+          </p>
+          <div id="favBox" class="fav-box"></div>
+          <input id="teamSearch" class="search-input" type="search"
+                 placeholder="Search for a club – e.g. Ajax, Arsenal, Milan …" autocomplete="off" />
+          <div id="teamResults" class="team-results"></div>
+        </section>
+
+        <section id="tabLeagues" class="tab-panel hidden">
+          <p class="hint">
+            This decides which leagues exist in the app <strong>at all</strong> –
+            switched-off ones also disappear from the filter chips above the list.
+            The chips themselves only hide things temporarily, without changing this
+            selection. Matches of your favorites always stay visible.
+          </p>
+          <div class="league-actions">
+            <button id="leaguesAllOn" class="mini-btn">All on</button>
+            <button id="leaguesAllOff" class="mini-btn">All off</button>
+          </div>
+          <div id="leagueList" class="league-list"></div>
+        </section>
+
+        <section id="tabTv" class="tab-panel hidden">
+          <p class="hint">
+            Where a competition airs is kept in <code>tv-rights.json</code> and ends up in
+            the <strong>note of the calendar event</strong>. Tick your own channels below and
+            SportSync shows only those – if you have none of them it still lists them all,
+            so you know where to look.
+          </p>
+          <div class="tv-land">
+            <span class="cal-label">Country</span>
+            <select id="tvCountry" class="tv-select">
+              <option value="de">Germany</option>
+              <option value="uk">United Kingdom</option>
+              <option value="us">United States</option>
+            </select>
+            <span id="tvAsOf" class="tv-stand"></span>
+          </div>
+          <div id="tvChannels" class="tv-sender"></div>
+        </section>
+
+        <section id="tabCalendar" class="tab-panel hidden">
+          <p class="hint">
+            Clicked events are transferred automatically into your iCloud calendar
+            <strong>SportSync</strong> – every 15 minutes and shortly after each change.
+            Postponements correct themselves along the way.
+          </p>
+          <div class="cal-status">
+            <div><span class="cal-label">Subscribed</span><strong id="calCount">–</strong></div>
+            <div><span class="cal-label">Last transferred</span><strong id="calLast">–</strong></div>
+          </div>
+          <p class="hint">
+            Trigger manually in the terminal with <code>bin/sportsync-calendar</code>,
+            turn it off with <code>bin/sportsync-calendar --auto-off</code>.
+          </p>
+          <button id="showFeedHelp" class="mini-btn">Show feed address and details</button>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

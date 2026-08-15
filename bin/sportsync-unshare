@@ -1,0 +1,23 @@
+#!/bin/bash
+# Ends public reachability (Tailscale Funnel) again.
+
+SELF="${BASH_SOURCE[0]}"
+while [ -L "$SELF" ]; do
+  LINK_DIR="$(cd -P "$(dirname "$SELF")" && pwd)"
+  SELF="$(readlink "$SELF")"
+  case "$SELF" in /*) ;; *) SELF="$LINK_DIR/$SELF" ;; esac
+done
+PROJECT_DIR="$(cd -P "$(dirname "$SELF")/.." && pwd)"
+
+TS=""
+for c in /Applications/Tailscale.app/Contents/MacOS/Tailscale \
+         /opt/homebrew/bin/tailscale /usr/local/bin/tailscale \
+         "$(command -v tailscale 2>/dev/null)"; do
+  if [ -x "$c" ]; then TS="$c"; break; fi
+done
+[ -n "$TS" ] || { echo "Tailscale not found." >&2; exit 1; }
+
+"$TS" funnel --https=443 off 2>/dev/null || "$TS" funnel reset 2>/dev/null
+rm -f "$PROJECT_DIR/data/public-url.txt"
+echo "Funnel stopped - the feed is only reachable locally now."
+echo "Note: an existing iCloud subscription can no longer refresh itself."

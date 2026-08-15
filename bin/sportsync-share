@@ -1,0 +1,81 @@
+#!/bin/bash
+# Makes the SportSync calendar feed publicly reachable via Tailscale Funnel so
+# that iCloud, Google and Outlook can fetch it (and the events reach your phone).
+# Stop it again with: sportsync-unshare
+
+SELF="${BASH_SOURCE[0]}"
+while [ -L "$SELF" ]; do
+  LINK_DIR="$(cd -P "$(dirname "$SELF")" && pwd)"
+  SELF="$(readlink "$SELF")"
+  case "$SELF" in /*) ;; *) SELF="$LINK_DIR/$SELF" ;; esac
+done
+PROJECT_DIR="$(cd -P "$(dirname "$SELF")/.." && pwd)"
+
+PORT="${PORT:-3017}"
+
+# Find the Tailscale CLI (the app ships with it)
+TS=""
+for c in /Applications/Tailscale.app/Contents/MacOS/Tailscale \
+         /opt/homebrew/bin/tailscale /usr/local/bin/tailscale \
+         "$(command -v tailscale 2>/dev/null)"; do
+  if [ -x "$c" ]; then TS="$c"; break; fi
+done
+
+if [ -z "$TS" ]; then
+  cat >&2 <<'EOF'
+Tailscale is not installed. One-time setup:
+
+  brew install --cask tailscale-app
+
+Then launch Tailscale from your Applications folder, sign in with an account
+and run this command again.
+EOF
+  exit 1
+fi
+
+if ! "$TS" status >/dev/null 2>&1; then
+  echo "Tailscale is running, but you are not signed in." >&2
+  echo "Please open the Tailscale app and sign in, then try again." >&2
+  exit 1
+fi
+
+# Is SportSync running? Otherwise start it.
+if ! curl -fs -o /dev/null --max-time 2 "http://localhost:$PORT"; then
+  echo "SportSync is not running - starting it ..."
+  "$PROJECT_DIR/bin/sportsync" >/dev/null 2>&1
+  sleep 2
+fi
+
+echo "Starting Tailscale Funnel for port $PORT ..."
+if ! "$TS" funnel --bg "$PORT"; then
+  cat >&2 <<'EOF'
+
+Funnel could not be started. Usually a one-time approval is missing:
+Tailscale prints an address above - open it, enable HTTPS certificates and
+Funnel in the admin area, then run this command again.
+EOF
+  exit 1
+fi
+
+# Determine the public address and store it for the app
+HOST=$("$TS" status --json 2>/dev/null | python3 -c "
+import json,sys
+try: print(json.load(sys.stdin)['Self']['DNSName'].rstrip('.'))
+except Exception: pass
+")
+
+if [ -z "$HOST" ]; then
+  echo "Could not determine the address - please check 'tailscale funnel status'." >&2
+  exit 1
+fi
+
+mkdir -p "$PROJECT_DIR/data"
+printf 'https://%s\n' "$HOST" > "$PROJECT_DIR/data/public-url.txt"
+
+TOKEN=$(cat "$PROJECT_DIR/data/feed-token.txt" 2>/dev/null)
+echo
+echo "Publicly reachable. Subscription address (Apple Calendar location: iCloud):"
+echo
+echo "  https://$HOST/calendar/$TOKEN.ics"
+echo
+echo "The address now also appears in SportSync under Settings > Calendar."

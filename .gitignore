@@ -1,0 +1,19 @@
+# Persönliche Daten und Geheimnisse – nichts davon gehört ins Repo.
+# Der Server legt alles darin beim ersten Start selbst wieder an.
+data/
+
+# Laufzeit-Protokoll (enthält u.a. die eigene Tailscale-Adresse samt Feed-Token)
+sportsync.log
+*.log
+
+# Lokale Claude-Code-Einstellungen (enthalten eigene Pfade)
+.claude/settings.local.json
+
+# macOS
+.DS_Store
+.AppleDouble
+Icon?
+
+# Node
+node_modules/
+npm-debug.log*

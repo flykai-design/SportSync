@@ -1,0 +1,72 @@
+{
+  "_note": [
+    "Where each competition is broadcast - one list of possible channels per country.",
+    "Several entries mean 'one of these', not 'all of them show it'.",
+    "An empty list means no information. Nothing is written to the calendar then -",
+    "that is deliberate: a wrong channel is worse than none, you plan around it.",
+    "Streaming counts as a channel (DAZN, Paramount+, RTL+ ...).",
+    "Keep the spelling consistent per country - the channel picker in Settings is",
+    "built from these names. 'Sky' and 'Sky Sport' would become two checkboxes.",
+    "Put your own changes in data/tv-rights.json: same structure, layered on top,",
+    "and it survives every update of this file.",
+    "Qualifying rounds inherit from their parent competition automatically.",
+    "Tennis: the four Grand Slams individually, everything else per tour.",
+    "Formula 1 is keyed per sport - its 'league' is the race location."
+  ],
+  "_asOf": "2026/27 season",
+  "football": {
+    "Bundesliga": { "de": ["Sky", "DAZN"], "uk": [], "us": [] },
+    "2. Bundesliga": { "de": ["Sky"], "uk": [], "us": [] },
+    "DFB-Pokal": { "de": ["Sky"], "uk": [], "us": [] },
+    "Franz-Beckenbauer-Supercup": { "de": ["Sat.1", "Sky"], "uk": [], "us": [] },
+    "Premier League": { "de": ["Sky"], "uk": ["Sky Sports", "TNT Sports", "BBC Sport"], "us": [] },
+    "EFL Championship": { "de": [], "uk": ["Sky Sports"], "us": [] },
+    "FA Cup": { "de": ["DAZN"], "uk": ["TNT Sports", "BBC Sport"], "us": [] },
+    "EFL Cup": { "de": [], "uk": ["Sky Sports"], "us": [] },
+    "La Liga": { "de": ["DAZN"], "uk": ["TNT Sports"], "us": ["ESPN+"] },
+    "Copa del Rey": { "de": [], "uk": [], "us": [] },
+    "Serie A": { "de": ["DAZN"], "uk": ["Sky Sports"], "us": ["Paramount+"] },
+    "Coppa Italia": { "de": ["DAZN"], "uk": [], "us": [] },
+    "Ligue 1": { "de": ["DAZN"], "uk": [], "us": [] },
+    "Coupe de France": { "de": [], "uk": [], "us": [] },
+    "Eredivisie": { "de": [], "uk": [], "us": [] },
+    "KNVB Beker": { "de": [], "uk": [], "us": [] },
+    "Scottish Premiership": { "de": [], "uk": [], "us": [] },
+    "Scottish Cup": { "de": [], "uk": [], "us": [] },
+    "Austrian Bundesliga": { "de": [], "uk": [], "us": [] },
+    "Scottish League Cup": { "de": [], "uk": [], "us": [] },
+    "Liga Portugal": { "de": [], "uk": [], "us": [] },
+    "Taça de Portugal": { "de": [], "uk": [], "us": [] },
+    "Swiss Super League": { "de": [], "uk": [], "us": [] },
+    "Süper Lig": { "de": [], "uk": [], "us": [] },
+    "Champions League": { "de": ["DAZN", "Prime Video", "ZDF"], "uk": [], "us": [] },
+    "Europa League": { "de": ["RTL", "Nitro", "RTL+"], "uk": [], "us": [] },
+    "Conference League": { "de": ["RTL", "Nitro", "RTL+"], "uk": [], "us": [] },
+    "UEFA Super Cup": { "de": [], "uk": [], "us": [] },
+    "3. Liga": { "de": [], "uk": [], "us": [] },
+    "Regionalliga West": { "de": [], "uk": [], "us": [] },
+    "Regionalliga Nord": { "de": [], "uk": [], "us": [] }
+  },
+  "handball": {
+    "Handball-Bundesliga": { "de": ["Dyn"], "uk": [], "us": [] },
+    "DHB-Pokal": { "de": ["Dyn"], "uk": [], "us": [] },
+    "EHF Champions League": { "de": ["Dyn"], "uk": [], "us": [] }
+  },
+  "tennis": {
+    "Australian Open": { "de": ["Eurosport", "Discovery+"], "uk": [], "us": [] },
+    "Roland Garros": { "de": ["Eurosport", "Discovery+"], "uk": [], "us": [] },
+    "Wimbledon": { "de": ["Sky", "WOW"], "uk": [], "us": [] },
+    "US Open": { "de": ["Eurosport", "Discovery+"], "uk": [], "us": [] },
+    "ATP Finals": { "de": ["Sky"], "uk": [], "us": [] },
+    "WTA Finals": { "de": ["DAZN", "Eurosport"], "uk": [], "us": [] },
+    "ATP (other tournaments)": { "de": ["Sky", "Tennis TV"], "uk": [], "us": [] },
+    "WTA (other tournaments)": { "de": ["Sky"], "uk": [], "us": [] }
+  },
+  "other": {
+    "NFL": { "de": ["RTL", "Sky"], "uk": [], "us": ["NFL Network"] },
+    "NBA": { "de": ["Prime Video"], "uk": [], "us": [] },
+    "UFC": { "de": [], "uk": [], "us": [] },
+    "Oktagon": { "de": ["RTL+"], "uk": [], "us": [] },
+    "Formula 1": { "de": ["Sky", "RTL", "RTL+"], "uk": [], "us": [] }
+  }
+}

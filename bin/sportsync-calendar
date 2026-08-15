@@ -1,0 +1,140 @@
+#!/bin/bash
+# Transfers the events ticked in SportSync into the iCloud calendar "SportSync".
+# New events are created, postponements updated, unticked ones removed.
+# iCloud then distributes the calendar to iPhone and iPad on its own.
+
+SELF="${BASH_SOURCE[0]}"
+while [ -L "$SELF" ]; do
+  LINK_DIR="$(cd -P "$(dirname "$SELF")" && pwd)"
+  SELF="$(readlink "$SELF")"
+  case "$SELF" in /*) ;; *) SELF="$LINK_DIR/$SELF" ;; esac
+done
+PROJECT_DIR="$(cd -P "$(dirname "$SELF")/.." && pwd)"
+
+PORT="${PORT:-3017}"
+CAL_NAME="${SPORTSYNC_CALENDAR:-SportSync}"
+SYNC_FLAG="$PROJECT_DIR/data/calendar-sync.txt"
+
+# Turn the automatic sync on/off
+case "$1" in
+  --auto)
+    mkdir -p "$(dirname "$SYNC_FLAG")"
+    printf '%s\n' "$CAL_NAME" > "$SYNC_FLAG"
+    echo "Automatic sync into \"$CAL_NAME\" enabled (every 15 minutes and after each change)."
+    echo "Takes effect on the next start: sportsync-stop && sportsync"
+    exit 0
+    ;;
+  --auto-off)
+    rm -f "$SYNC_FLAG"
+    echo "Automatic sync disabled. Manual runs still work: sportsync-calendar"
+    exit 0
+    ;;
+  --help|-h)
+    echo "sportsync-calendar            sync once"
+    echo "sportsync-calendar --auto     keep it running automatically"
+    echo "sportsync-calendar --auto-off stop the automatic sync"
+    exit 0
+    ;;
+esac
+
+# Only one sync at a time: two parallel runs would both read the calendar before
+# the other had written, and create the same events twice.
+LOCK="$PROJECT_DIR/data/calendar-sync.lock"
+mkdir -p "$(dirname "$LOCK")"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  OTHER_PID="$(cat "$LOCK/pid" 2>/dev/null)"
+  if [ -n "$OTHER_PID" ] && kill -0 "$OTHER_PID" 2>/dev/null; then
+    echo "A sync is already running - skipping this run."
+    exit 0
+  fi
+  # No live process behind it: leftovers of a crashed run
+  rm -f "$LOCK/pid"
+  rmdir "$LOCK" 2>/dev/null
+  if ! mkdir "$LOCK" 2>/dev/null; then
+    echo "Could not acquire the lock." >&2
+    exit 1
+  fi
+fi
+echo $$ > "$LOCK/pid"
+
+TMP="$(mktemp -t sportsync-cal).json"
+
+trap 'rm -f "$TMP"; rm -f "$LOCK/pid"; rmdir "$LOCK" 2>/dev/null' EXIT
+
+# SportSync has to run so we get up-to-date kick-off times
+if ! curl -fs -o /dev/null --max-time 3 "http://localhost:$PORT"; then
+  echo "SportSync is not running - starting it ..."
+  "$PROJECT_DIR/bin/sportsync" >/dev/null 2>&1
+  sleep 3
+fi
+
+# With cold source caches, resolving the subscriptions takes considerably longer
+# than the usual 30 seconds - better to wait than to discard the run
+if ! curl -fs --max-time 120 "http://localhost:$PORT/api/subscriptions/live" -o "$TMP"; then
+  echo "Could not fetch the subscribed events." >&2
+  exit 1
+fi
+
+COUNT=$(python3 -c "import json;print(len(json.load(open('$TMP'))))" 2>/dev/null || echo "?")
+echo "Transferring $COUNT events into the calendar \"$CAL_NAME\" ..."
+
+# Remembers which calendar event belongs to which match. This used to sit
+# visibly in the notes - now it stays out of the calendar.
+MAP="$PROJECT_DIR/data/calendar-map.json"
+
+RESULT=$(osascript -l JavaScript "$PROJECT_DIR/tools/sync-calendar.js" "$TMP" "$CAL_NAME" "$MAP" 2>&1)
+STATUS=$?
+
+if [ $STATUS -ne 0 ]; then
+  echo >&2
+  echo "Failed:" >&2
+  echo "$RESULT" >&2
+  case "$RESULT" in
+    *"read-only"*|*schreibgesch*|*"-10025"*)
+      cat >&2 <<EOF
+
+The calendar "$CAL_NAME" is a subscription and therefore read-only.
+How to fix this (one-time):
+  1. Open the Calendar app
+  2. Right-click "$CAL_NAME" in the sidebar > Unsubscribe
+  3. Menu File > New Calendar > iCloud
+  4. Name the new calendar exactly "$CAL_NAME"
+Then run this command again.
+EOF
+      ;;
+    *"not found"*)
+      cat >&2 <<EOF
+
+How to create the calendar (one-time):
+  1. Open the Calendar app
+  2. Menu File > New Calendar > iCloud
+  3. Name the new calendar exactly "$CAL_NAME"
+Then run this command again.
+EOF
+      ;;
+    *[Nn]"ot authorized"*|*1743*|*"not permitted"*)
+      cat >&2 <<'EOF'
+
+macOS has blocked access to your calendars.
+Open System Settings > Privacy & Security > Calendars and grant the
+terminal access, then try again.
+EOF
+      ;;
+  esac
+  exit 1
+fi
+
+python3 - "$RESULT" <<'PY'
+import json, sys
+try:
+    r = json.loads(sys.argv[1])
+    extra = ""
+    if r.get('duplicates'):
+        extra += f", {r['duplicates']} duplicates cleaned up"
+    if r.get('adopted'):
+        extra += f", {r['adopted']} events adopted"
+    print(f"Done: {r['created']} new, {r['updated']} updated, {r['removed']} removed"
+          f"{extra} ({r['total']} events subscribed).")
+except Exception:
+    print(sys.argv[1])
+PY

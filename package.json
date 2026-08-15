@@ -1,0 +1,23 @@
+{
+  "name": "sportsync",
+  "version": "1.0.0",
+  "description": "Local weekly planner for sports fixtures with calendar subscription (iCal) - no dependencies",
+  "license": "MIT",
+  "private": true,
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "sport",
+    "calendar",
+    "ical",
+    "ics",
+    "bundesliga",
+    "espn"
+  ]
+}
