@@ -914,6 +914,24 @@ function placeholderLogo(name) {
 }
 
 // Switch all leagues of a group (country or sport) on or off at once
+// A switch instead of a checkbox: same behaviour, clearer at a glance.
+// Built as a button so it can sit inside a <summary> without toggling it.
+function switchEl(on, title, onToggle) {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'switch' + (on ? ' on' : '');
+  el.setAttribute('role', 'switch');
+  el.setAttribute('aria-checked', String(on));
+  el.title = title;
+  el.innerHTML = '<span class="knob"></span>';
+  el.onclick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onToggle();
+  };
+  return el;
+}
+
 function setGroup(g, an) {
   const names = g.leagues.map((l) => l.name);
   if (an) {
@@ -967,18 +985,19 @@ function renderLeagueList() {
     summary.innerHTML =
       `<span class="flag">${g.flag}</span>` +
       `<span class="acc-title">${g.label}</span>` +
-      `<button type="button" class="acc-toggle">${allOn ? 'All off' : 'All on'}</button>` +
       `<span class="acc-count${active ? '' : ' off'}">${active}/${g.leagues.length}</span>` +
       `<span class="acc-arrow">›</span>`;
-    // The switch sits in the header but must not expand or collapse it
-    summary.querySelector('.acc-toggle').onclick = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setGroup(g, !allOn);
-    };
-    summary.querySelector('.acc-toggle').title = allOn
-      ? `Turn off all leagues under ${g.label}`
-      : `Turn on all leagues under ${g.label}`;
+    // Group switch: turns everything below on or off at once. It sits in the
+    // header, so it must not expand or collapse the group.
+    const groupSwitch = switchEl(
+      allOn,
+      allOn ? `Turn off all leagues under ${g.label}` : `Turn on all leagues under ${g.label}`,
+      () => setGroup(g, !allOn)
+    );
+    groupSwitch.classList.add('group-switch');
+    // Partially on: show the switch as mixed rather than plain off
+    if (active > 0 && !allOn) groupSwitch.classList.add('partial');
+    summary.insertBefore(groupSwitch, summary.querySelector('.acc-count'));
     acc.appendChild(summary);
 
     let lastCategory = null;
@@ -995,30 +1014,31 @@ function renderLeagueList() {
       const row = document.createElement('label');
       row.className = 'league-row';
 
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.checked = !state.hiddenLeagues.includes(lg.name);
-      cb.onchange = () => {
-        state.hiddenLeagues = cb.checked
-          ? state.hiddenLeagues.filter((l) => l !== lg.name)
-          : [...state.hiddenLeagues, lg.name];
-        savePref('hiddenLeagues', state.hiddenLeagues);
-        // Reset the chip view filter so a league re-enabled here is not hidden
-        // by a stale filter
-        if (state.viewHidden.includes(lg.name)) {
-          state.viewHidden = state.viewHidden.filter((l) => l !== lg.name);
-          savePref('viewHidden', state.viewHidden);
-        }
-        renderLeagueList(); // refresh the counter in the header
-        render();
-      };
-      row.appendChild(cb);
       row.appendChild(leagueLogoEl(lg));
 
       const name = document.createElement('span');
       name.className = 'lg-name';
       name.textContent = lg.display || lg.name;
       row.appendChild(name);
+
+      // The switch sits on the right; the name column pushes it there
+      const on = !state.hiddenLeagues.includes(lg.name);
+      row.appendChild(
+        switchEl(on, `${on ? 'Turn off' : 'Turn on'} ${lg.display || lg.name}`, () => {
+          state.hiddenLeagues = on
+            ? [...state.hiddenLeagues, lg.name]
+            : state.hiddenLeagues.filter((l) => l !== lg.name);
+          savePref('hiddenLeagues', state.hiddenLeagues);
+          // Reset the chip view filter so a league re-enabled here is not hidden
+          // by a stale filter
+          if (state.viewHidden.includes(lg.name)) {
+            state.viewHidden = state.viewHidden.filter((l) => l !== lg.name);
+            savePref('viewHidden', state.viewHidden);
+          }
+          renderLeagueList(); // refresh the counter in the header
+          render();
+        })
+      );
 
       acc.appendChild(row);
     }

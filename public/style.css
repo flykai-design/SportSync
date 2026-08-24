@@ -967,20 +967,42 @@ main { padding: 10px 0; }
   text-transform: uppercase;
   letter-spacing: 0.8px;
 }
-/* Bulk switch per group – deliberately restrained, the counter stays the focus */
-.acc .acc-toggle {
-  font-family: var(--font-cond);
-  font-weight: 700;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: var(--muted);
-  background: none;
-  border: 1px dashed var(--border);
-  padding: 3px 10px;
+/* ---------- Switches ---------- */
+.switch {
+  --h: 22px;
+  --w: 40px;
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--w);
+  height: var(--h);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--h) / 2);
+  background: var(--bg);
   cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
 }
-.acc .acc-toggle:hover { color: var(--text); border-color: var(--blue-bright); }
+.switch .knob {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: calc(var(--h) - 8px);
+  height: calc(var(--h) - 8px);
+  border-radius: 50%;
+  background: var(--muted);
+  transform: translateY(-50%);
+  transition: left 0.16s cubic-bezier(0.3, 0, 0.2, 1), background 0.15s;
+}
+.switch:hover { border-color: var(--blue-bright); }
+.switch.on { background: var(--blue); border-color: var(--blue); }
+.switch.on .knob { left: calc(var(--w) - var(--h) + 3px); background: #fff; }
+.switch:focus-visible { outline: 2px solid var(--blue-bright); outline-offset: 2px; }
+
+/* Group switch: some on, some off */
+.switch.partial { background: var(--surface2); border-color: var(--blue-bright); }
+.switch.partial .knob { left: calc(50% - (var(--h) - 8px) / 2); background: var(--blue-bright); }
+
+/* .acc-title already takes the free space, so the switch lands on the right */
 .acc .acc-count {
   font-family: var(--font-cond);
   font-weight: 700;
@@ -1007,8 +1029,8 @@ main { padding: 10px 0; }
   font-size: 14.5px;
 }
 .league-list .league-row:hover { background: var(--surface2); }
-.league-list .league-row input { width: 16px; height: 16px; accent-color: var(--blue-bright); cursor: pointer; }
-.league-list .lg-name { flex: 1; }
+/* The name column takes the free space, pushing the switch to the right edge */
+.league-list .lg-name { flex: 1; min-width: 0; }
 
 .lg-logo {
   width: 26px;
