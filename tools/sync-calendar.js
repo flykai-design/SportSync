@@ -104,7 +104,9 @@ function run(argv) {
     const start = new Date(w.start);
     const end = new Date(start.getTime() + w.durationMin * 60000);
     const summary = w.summary;
-    const note = w.league + (w.tv ? '\nBroadcast: ' + w.tv : '');
+    // The server builds the note (competition, broadcast, conference pairings);
+    // the fallback keeps this script working against an older server.
+    const note = w.note || w.league + (w.tv ? '\nBroadcast: ' + w.tv : '');
 
     // Lookup order: remembered UID -> legacy entry with marker -> same event
     // (title and start time). The last step covers a lost map file - without it

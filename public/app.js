@@ -51,6 +51,7 @@ const state = {
   // feed can serve them even with no browser open
   subscribed: new Map(), // id -> event
   subKeys: new Set(), // matchKey of subscribed matches – independent of source
+  coveredKeys: new Set(), // matches a subscribed conference already carries
   feed: null, // { path, publicUrl } – address of the calendar subscription
   leagueLogos: {}, // league name -> crest, for the badges in the list
   lastSync: null,
@@ -322,11 +323,21 @@ function crestEl(url, title2, cls) {
 function buildEventRow(ev, nowMs) {
   const row = document.createElement('div');
   const subscribed2 = isSubscribed(ev);
+  // Covered = part of a subscribed conference, so already in the calendar
+  const covered = !subscribed2 && state.coveredKeys.has(matchKey(ev));
   const isPast = new Date(ev.start).getTime() < nowMs - 3 * 3600e3;
-  row.className = 'event-row' + (subscribed2 ? ' selected' : '') + (isPast ? ' past' : '');
+  row.className =
+    'event-row' +
+    (subscribed2 ? ' selected' : '') +
+    (covered ? ' covered' : '') +
+    (isPast ? ' past' : '');
   row.tabIndex = 0;
   row.role = 'button';
-  row.title = subscribed2 ? 'Remove from calendar' : 'Add to calendar';
+  row.title = subscribed2
+    ? 'Remove from calendar'
+    : covered
+      ? 'Part of the conference – add separately anyway'
+      : 'Add to calendar';
 
   const time = document.createElement('span');
   time.className = 'event-time' + (ev.timeTbd ? ' tbd' : '');
@@ -427,6 +438,44 @@ function buildEventRow(ev, nowMs) {
   return row;
 }
 
+// Slim bar above a block of simultaneous matches. It carries the whole slot:
+// clicking it puts one calendar entry there instead of one per match.
+function buildConferenceHead(conf, nowMs) {
+  const head = document.createElement('div');
+  const subscribed2 = isSubscribed(conf);
+  const isPast = new Date(conf.start).getTime() < nowMs - 3 * 3600e3;
+  head.className = 'conf-head' + (subscribed2 ? ' selected' : '') + (isPast ? ' past' : '');
+  head.tabIndex = 0;
+  head.role = 'button';
+  // The tooltip names what the conference covers
+  head.title = (conf.members || []).map((m) => m.title).join('\n');
+
+  // The bar names the competition itself, so the rows beneath it are readable
+  // even when two slots start at the same time. `conf.title` stays the title of
+  // the calendar entry.
+  const label = document.createElement('span');
+  label.className = 'conf-label';
+  label.textContent = ['Conference', conf.league, `${(conf.members || []).length} matches`, conf.tv]
+    .filter(Boolean)
+    .join(' · ');
+  head.appendChild(label);
+
+  const action = document.createElement('span');
+  action.className = 'conf-action';
+  action.textContent = subscribed2 ? '✓ In calendar' : '+ Calendar';
+  head.appendChild(action);
+
+  const toggle = () => toggleSubscription(conf, !isSubscribed(conf));
+  head.onclick = toggle;
+  head.onkeydown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggle();
+    }
+  };
+  return head;
+}
+
 function renderList() {
   const content = document.getElementById('content');
   content.innerHTML = '';
@@ -458,11 +507,41 @@ function renderList() {
     header.innerHTML =
       `<h2>${dayLabelFmt.format(new Date(day + 'T12:00Z'))}</h2>` +
       (day === tKey ? '<span class="today-tag">TODAY</span>' : '') +
-      `<span class="day-count">${list.length} events</span>`;
+      // The conference is a bar, not an event of its own – it does not count
+      `<span class="day-count">${list.filter((e) => !e.isConference).length} events</span>`;
     section.appendChild(header);
 
+    // Which match belongs to which conference? The matches of one slot are
+    // drawn as a block underneath its bar, wherever the first of them falls in
+    // the day's order.
+    const byMember = new Map();
+    for (const conf of list.filter((e) => e.isConference)) {
+      for (const m of conf.members || []) byMember.set(matchKey(m), conf);
+    }
+    const done = new Set();
+
     for (const ev of list) {
-      section.appendChild(buildEventRow(ev, nowMs));
+      if (ev.isConference) continue;
+      const conf = byMember.get(matchKey(ev));
+      if (!conf) {
+        section.appendChild(buildEventRow(ev, nowMs));
+        continue;
+      }
+      if (done.has(conf.id)) continue;
+      done.add(conf.id);
+
+      const group = document.createElement('div');
+      group.className = 'conf-group';
+      group.appendChild(buildConferenceHead(conf, nowMs));
+      const body = document.createElement('div');
+      body.className = 'conf-body';
+      const keys = new Set((conf.members || []).map((m) => matchKey(m)));
+      // Out of the day's list, so filters keep applying inside the group
+      for (const member of list) {
+        if (keys.has(matchKey(member))) body.appendChild(buildEventRow(member, nowMs));
+      }
+      group.appendChild(body);
+      section.appendChild(group);
     }
     content.appendChild(section);
   }
@@ -495,6 +574,11 @@ function rebuildSubKeys() {
   state.subKeys = new Set(
     [...state.subscribed.entries()].map(([id, s]) => matchKey({ ...s, id }))
   );
+  // Matches that a subscribed conference already covers. They stay clickable –
+  // the row only shows that the calendar has them as part of the conference.
+  state.coveredKeys = new Set(
+    [...state.subscribed.values()].flatMap((s) => (s.members || []).map((m) => matchKey(m)))
+  );
 }
 
 async function loadSubscriptions() {
@@ -510,17 +594,25 @@ async function loadSubscriptions() {
 
 async function toggleSubscription(ev, on) {
   // Toggle optimistically, roll back on a server error
+  const before = new Map(state.subscribed);
   const key = matchKey(ev);
   if (on) {
     state.subscribed.set(ev.id, ev);
-    state.subKeys.add(key);
+    // A conference stands for the whole slot – the server drops the single
+    // matches of that slot, the list follows suit
+    const covered = new Set((ev.members || []).map((m) => matchKey(m)));
+    for (const [id, s] of [...state.subscribed]) {
+      if (covered.has(matchKey({ ...s, id }))) state.subscribed.delete(id);
+    }
   } else {
     for (const [id, s] of [...state.subscribed]) {
       if (matchKey({ ...s, id }) === key) state.subscribed.delete(id);
     }
-    state.subKeys.delete(key);
   }
+  rebuildSubKeys();
   renderSelectionBar();
+  // A conference changes other rows as well, so the list is redrawn
+  if (ev.isConference) render();
   try {
     const res = await fetch('/api/subscriptions', {
       method: 'POST',
@@ -534,8 +626,7 @@ async function toggleSubscription(ev, on) {
       minute: '2-digit',
     }).format(new Date());
   } catch {
-    if (on) state.subscribed.delete(ev.id);
-    else state.subscribed.set(ev.id, ev);
+    state.subscribed = before;
     rebuildSubKeys();
     renderSelectionBar();
     render();

@@ -104,6 +104,8 @@ for 3–12 h (on errors the last known state stays valid).
   clicking again removes it. This is stored server-side, so it survives restarts.
 - **★ Favorites** optionally shows only the matches of your favorite clubs – across
   all sports.
+- **Conference** – where several matches of one competition start at the same
+  time, a bar above them stands for the whole slot (see below).
 - **⚙ Settings** with four tabs: *Clubs* (search favorites), *Leagues* (grouped by
   country, on/off), *Channels* (see below), *Calendar* (status and feed address).
 
@@ -187,6 +189,80 @@ main competition and inherit its channels.
 
 Keep channel names **consistent per country** – the picker in Settings is built from
 them. "Sky" and "Sky Sport" would otherwise become two separate checkboxes.
+
+---
+
+## Conference: one entry for several matches
+
+Eight Championship matches at 16:00 and you only want the conference? Wherever
+several matches of one competition kick off at the same time, a **slim bar sits
+above them** and the matches are framed as its block:
+
+```
+▏CONFERENCE · EFL CHAMPIONSHIP · 8 MATCHES · SKY              + CALENDAR
+ ▏ 16:00  EFL CHAMPIONSHIP   Blackburn Rovers  VS  Middlesbrough
+ ▏ 16:00  EFL CHAMPIONSHIP   Derby County      VS  Cardiff City
+ ▏ …
+```
+
+Click the bar and the calendar holds a single entry instead of eight. Its note
+lists the pairings it covers:
+
+```
+Champions League
+Broadcast: DAZN
+
+· Celtic – LASK Linz
+· Hapoel Be'er – Sabah FK
+· NEC Nijmegen – Bodo/Glimt
+· Slovan Bratislava – NK Celje
+```
+
+The bar appears by itself as soon as **three matches** of one competition kick
+off at the exact same time – for every competition, nothing to configure.
+Matches without a settled kick-off time stay out, and qualifying rounds get
+their own conference rather than joining the one of the main competition.
+
+- The bar turns blue once it is in the calendar, and the matches beneath it are
+  dimmed: they are covered. They stay clickable – if you want one of them as its
+  own entry as well, that still works.
+- Clicking the bar **removes the single matches** of that slot from the calendar
+  – they would only duplicate it. Clicking it again does not bring them back; a
+  single match is one click away.
+- Conferences do not count towards the event count in the day header.
+- If the whole slot is moved, the conference counts as a new entry (its id
+  carries the kick-off). The old one stays in the calendar until you remove it.
+
+### Scope and exceptions
+
+Configured at the top of [`server.js`](server.js):
+
+```js
+const CONFERENCE_SPORTS = ['football', 'handball', 'nfl', 'basketball'];
+const CONFERENCE_MIN_MATCHES = 3;
+
+const CONFERENCE_COMPETITIONS = {
+  'Premier League': { minMatches: 2 },   // own threshold
+  NFL: { label: 'NFL RedZone' },         // own title for the calendar entry
+  'Club Friendly': false,                // never a conference
+};
+```
+
+`CONFERENCE_SPORTS` decides which sports take part at all – tennis, Formula 1
+and MMA are out, "at the same time" carries no meaning there and no broadcaster
+bundles them. `CONFERENCE_COMPETITIONS` holds exceptions only; the key is the
+competition exactly as it is named in `SOCCER_LEAGUES` and friends. Restart the
+server after changes.
+
+A conference frequently runs on a different channel than the single match, so
+[`tv-rights.json`](tv-rights.json) knows the key **`<competition> Conference`**:
+
+```json
+"Champions League": { "de": ["DAZN", "Prime Video", "ZDF"], "uk": [], "us": [] },
+"Champions League Conference": { "de": ["DAZN"], "uk": [], "us": [] },
+```
+
+Without such an entry the conference inherits the channels of its competition.
 
 ---
 
@@ -291,6 +367,8 @@ Everything configurable sits at the top of [`server.js`](server.js):
 | Event duration per sport | `DURATION_MIN` |
 | Curated tennis tournaments | `TENNIS_TOURNAMENTS` |
 | Broadcast per competition | `tv-rights.json` (separate file, see above) |
+| Sports with a conference bar | `CONFERENCE_SPORTS` |
+| Conference exceptions per competition | `CONFERENCE_COMPETITIONS` |
 
 The order of leagues within a country follows the order in `SOCCER_LEAGUES` exactly.
 

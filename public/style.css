@@ -345,6 +345,54 @@ main { padding: 10px 0; }
 .event-row.selected:hover { filter: brightness(1.12); }
 .event-row.past { opacity: 0.4; }
 
+/* Conference: a slim bar above the matches it stands for. The matches keep
+   their rows, a rail on the left ties them to the bar. */
+.conf-group { margin-bottom: 6px; }
+.conf-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  background: rgba(212, 175, 90, 0.07);
+  border-left: 4px solid var(--gold);
+  /* Same angle as the event rows (bar height 29px x tan 8deg) */
+  clip-path: polygon(0 0, 100% 0, calc(100% - 4.1px) 100%, 0 100%);
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--gold);
+  cursor: pointer;
+}
+.conf-head:hover { background: rgba(212, 175, 90, 0.16); }
+.conf-head:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.conf-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conf-action {
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  border: 1px solid rgba(212, 175, 90, 0.5);
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+/* Ticked = in the calendar, in the same blue as an event row */
+.conf-head.selected {
+  background: linear-gradient(90deg, #1d4ed8 0%, #1e40af 55%, var(--blue-deep) 100%);
+  color: #fff;
+}
+.conf-head.selected .conf-action { border-color: rgba(255, 255, 255, 0.45); }
+.conf-head.past { opacity: 0.4; }
+
+.conf-body {
+  border-left: 2px solid rgba(212, 175, 90, 0.35);
+  margin-left: 1px;
+  padding: 4px 0 0 3px;
+}
+
+/* Already in the calendar as part of a ticked conference */
+.event-row.covered .event-title,
+.event-row.covered .event-time { opacity: 0.55; }
+
 /* Holographic shine that sweeps through once on activation */
 .event-row .shine {
   position: absolute;

@@ -89,6 +89,27 @@ const FUPA_COMPETITIONS = [
   ['regionalliga-nord', 'Regionalliga Nord'],
 ];
 
+// Several matches of one competition at the same time: SportSync adds one row
+// standing for the whole slot - tick it and the calendar holds a single entry
+// instead of six. This applies to every competition of these sports, no list to
+// maintain. Tennis, Formula 1 and MMA are out: there "at the same time" carries
+// no meaning - no broadcaster bundles them.
+const CONFERENCE_SPORTS = ['football', 'handball', 'nfl', 'basketball'];
+
+// From how many simultaneous matches the row appears
+const CONFERENCE_MIN_MATCHES = 3;
+
+// Exceptions per competition, everything optional:
+//   minMatches - own threshold
+//   label      - own title for the row, default `<competition> Conference`
+//   false      - no conference for this competition
+// The key is the competition exactly as it is named above. Qualifying rounds are
+// grouped separately from their main competition, and a conference can have a
+// channel of its own in tv-rights.json under `<competition> Conference`.
+const CONFERENCE_COMPETITIONS = {
+  'Conference League': { label: 'Conference League - all matches' },
+};
+
 // ---------------------------------------------------------------------------
 // Cache (in-memory, with stale-on-error)
 // ---------------------------------------------------------------------------
@@ -1374,6 +1395,10 @@ function tvChannelCatalog(country) {
 //   f1     – there `league` is the race location (Spa, Monza …)
 //   tennis – there `group` is the filter key ("ATP Wimbledon")
 function tvKey(ev) {
+  // A conference often runs on a different channel than the single match. If
+  // the table names one for it, that entry wins; otherwise the competition's
+  // channels apply.
+  if (ev.isConference && tvRights[`${ev.league} Conference`]) return `${ev.league} Conference`;
   if (ev.sport === 'f1') return 'Formel 1';
   if (ev.sport === 'tennis') {
     const groupKey = ev.group || ev.league || '';
@@ -1398,6 +1423,65 @@ function tvForEvent(ev, country, espnWert) {
   const mine = myChannels(country);
   const treffer = mine.length ? allOptions.filter((s) => mine.includes(s)) : [];
   return (treffer.length ? treffer : allOptions).join(' · ');
+}
+
+// ---------------------------------------------------------------------------
+// Conference: one row for several matches at the same time
+// ---------------------------------------------------------------------------
+
+function slugify(s) {
+  return String(s)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+// Builds the extra rows out of the fixtures already fetched. Grouped by
+// competition and exact kick-off; `note` is part of the key as well, so a
+// qualifying round never lands in the conference of the main competition.
+// Matches without a settled kick-off time stay out - they would group wrongly.
+function conferenceEvents(events) {
+  const groups = new Map();
+  for (const ev of events) {
+    if (!CONFERENCE_SPORTS.includes(ev.sport) || ev.timeTbd) continue;
+    if (CONFERENCE_COMPETITIONS[ev.league] === false) continue;
+    const t = new Date(ev.start).getTime();
+    if (!Number.isFinite(t)) continue;
+    const key = `${ev.sport}|${ev.league}|${ev.note || ''}|${t}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(ev);
+  }
+
+  const out = [];
+  for (const list of groups.values()) {
+    const sample = list[0];
+    const conf = CONFERENCE_COMPETITIONS[sample.league] || {};
+    if (list.length < (conf.minMatches || CONFERENCE_MIN_MATCHES)) continue;
+    out.push({
+      // Stable id: the same slot stays the same calendar entry
+      id: `conf-${sample.sport}-${slugify(sample.league)}-${icsDate(sample.start)}`,
+      sport: sample.sport,
+      league: sample.league,
+      ...(sample.group ? { group: sample.group } : {}),
+      title: conf.label || `${sample.league} Conference`,
+      start: sample.start,
+      venue: '',
+      tv: '',
+      teams: [],
+      note: [sample.note, `${list.length} matches`].filter(Boolean).join(' \u00b7 '),
+      ...(sample.leagueLogo ? { leagueLogo: sample.leagueLogo } : {}),
+      isConference: true,
+      // The pairings go into the calendar note - and they are what lets a ticked
+      // conference clear the single matches of its slot
+      members: list.map((m) => ({
+        id: m.id,
+        ...(m.espnId ? { espnId: m.espnId } : {}),
+        sport: m.sport,
+        title: m.title,
+      })),
+    });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -1460,11 +1544,21 @@ async function getEvents(from, to, favTeamIds = []) {
     }
   }
 
+  // One extra row per slot with several simultaneous matches - subscribable
+  // like any other event, and built after the dedupe so no match is counted
+  // twice.
+  deduped.push(...conferenceEvents(deduped));
+
   // Set the broadcast only here: feed and calendar sync both read `tv`, so
   // this single point covers both paths.
   for (const ev of deduped) ev.tv = tvForEvent(ev, tvSettings.country, ev.tv);
 
-  deduped.sort((a, b) => new Date(a.start) - new Date(b.start));
+  // Same kick-off: the conference sits above the matches it stands for
+  deduped.sort(
+    (a, b) =>
+      new Date(a.start) - new Date(b.start) ||
+      (a.isConference ? 0 : 1) - (b.isConference ? 0 : 1)
+  );
   return { events: deduped, errors, from, to, generatedAt: new Date().toISOString() };
 }
 
@@ -1832,6 +1926,15 @@ function icsFold(line) {
   return out.join('\r\n');
 }
 
+// Note of a calendar entry: competition, broadcast and - for a conference -
+// the pairings it covers. Feed and macOS sync use the same text.
+function eventNote(ev) {
+  const lines = [ev.league];
+  if (ev.tv) lines.push(`Broadcast: ${ev.tv}`);
+  if (ev.members?.length) lines.push('', ...ev.members.map((m) => `\u00b7 ${m.title}`));
+  return lines.join('\n');
+}
+
 function buildFeed(events) {
   const stamp = icsDate(new Date());
   const lines = [
@@ -1863,9 +1966,7 @@ function buildFeed(events) {
       `DTSTART:${icsDate(start)}`,
       `DTEND:${icsDate(end)}`,
       icsFold(`SUMMARY:${icsEscape(`${emoji} ${ev.title}`)}`),
-      icsFold(
-        `DESCRIPTION:${icsEscape(ev.league + (ev.tv ? `\nBroadcast: ${ev.tv}` : ''))}`
-      ),
+      icsFold(`DESCRIPTION:${icsEscape(eventNote(ev))}`),
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
       icsFold(`DESCRIPTION:${icsEscape(`Starting soon: ${ev.title}`)}`),
@@ -1966,6 +2067,7 @@ const server = http.createServer(async (req, res) => {
             summary: `${SPORT_EMOJI[ev.sport] || ''} ${ev.title}`.trim(),
             league: ev.league,
             tv: ev.tv || '',
+            note: eventNote(ev),
             start: ev.start,
             durationMin: DURATION_MIN[ev.sport] || 120,
           }))
@@ -2004,6 +2106,14 @@ const server = http.createServer(async (req, res) => {
               seq: subs[targetId]?.seq || 0,
               updatedAt: new Date().toISOString(),
             };
+            // A conference stands for the whole slot: its single matches would
+            // only duplicate it in the calendar, so they go.
+            const covered = new Set((event?.members || []).map((m) => matchKey(m)));
+            if (covered.size) {
+              for (const k of Object.keys(subs)) {
+                if (k !== targetId && covered.has(subKey(k))) delete subs[k];
+              }
+            }
           } else {
             // Unticking clears every id that refers to the same match
             for (const k of Object.keys(subs)) {
