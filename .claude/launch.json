@@ -2,9 +2,11 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "live-sport",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["server.js"],
+      "// Kein Startbefehl: SportSync läuft bereits über den Autostart": "",
+      "// (~/Library/LaunchAgents/local.sportsync.plist) – die Vorschau": "",
+      "// hängt sich nur an den laufenden Server, statt einen zweiten zu starten.": "",
+      "name": "sportsync",
+      "url": "http://localhost:3017",
       "port": 3017
     }
   ]
