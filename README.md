@@ -7,6 +7,20 @@ Outlook or Thunderbird – and they correct themselves when a match is postponed
 
 ![SportSync week view](docs/screenshot.png)
 
+<table style="padding:10px">
+  <tr>
+   <td><img src="docs/step-01.png" align="right" alt="2" width = auto height = auto></td>
+   <td><img src="docs/step-02.png" align="right" alt="2" width = auto height = auto></td>
+   <td><img src="docs/step-03.png" align="right" alt="2" width = auto height = auto></td>
+
+  </tr>
+     <tr>
+   <td><img src="docs/step-04.png" align="right" alt="2" width = auto height = auto></td>
+   <td><img src="docs/step-05.png" align="right" alt="2" width = auto height = auto></td>
+  </tr>
+</table>
+
+
 *Week view with league badges, club crests and subscribed events highlighted in blue.
 Dates and times follow the viewer's locale – this shot was taken in a German browser.*
 
